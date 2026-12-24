@@ -21,11 +21,23 @@ jobs:
       - name: Prepare apk-tools and OpenWrt
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSL --retry 3 -o apk.tar.gz \
-            https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/apk-tools-static-3.0.14-r0.apk
-          echo 'b85a83f15bffe8bf0e273f958342455702812b0c8c6fc6a674e435efc081cb65  apk.tar.gz' | sha256sum -c -
-          tar -xzf apk.tar.gz sbin/apk.static
-          ln -s apk.static sbin/apk
+          # Alpine replaces old APKs in main. Pin a release archive instead (apk-tools 3.0.12).
+          archive=v3.25/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz
+          curl -fsSL --retry 3 -o alpine.tar.gz "https://dl-cdn.alpinelinux.org/alpine/$archive" ||
+            curl -fsSL --retry 3 -o alpine.tar.gz "https://mirrors.edge.kernel.org/alpine/$archive"
+          echo 'b1382140c8e6c1b83d2aa7a1e2f1ea96d049110e9e75f79ea64af63ec0fa5a53  alpine.tar.gz' | sha256sum -c -
+
+          # Run Alpine's apk with its own loader and libraries on Ubuntu.
+          mkdir alpine
+          tar -xzf alpine.tar.gz -C alpine ./sbin/apk ./lib ./usr/lib
+          cat > alpine/apk <<'EOF'
+          #!/bin/sh
+          root=${0%/*}
+          exec "$root/lib/ld-musl-x86_64.so.1" --library-path "$root/lib:$root/usr/lib" "$root/sbin/apk" "$@"
+          EOF
+          chmod +x alpine/apk
+          alpine/apk --version
+
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/openwrt.tar.gz" \
             https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/openwrt-25.12.6-x86-64-generic-targz-rootfs.tar.gz
           echo "d09cb68dd78a7f7b1c4ed788ad42162e07ec094b20f66b382cd4f91c9443970f  $RUNNER_TEMP/openwrt.tar.gz" | sha256sum -c -
@@ -56,7 +68,7 @@ jobs:
           # Stage files as root with the same timestamp on every build.
           epoch=$(git log -1 --format=%ct)
           build() {
-            sudo env "PATH=$RUNNER_TEMP/sbin:/usr/bin:/bin" "SOURCE_DATE_EPOCH=$epoch" \
+            sudo env "PATH=$RUNNER_TEMP/alpine:/usr/bin:/bin" "SOURCE_DATE_EPOCH=$epoch" \
               "RELEASE_URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$version" \
               "APK_VERSION=$1" sh .github/scripts/build-apk.sh "$2" "${signing[@]}"
           }
