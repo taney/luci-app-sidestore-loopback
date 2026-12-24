@@ -360,8 +360,10 @@ The files are then kept across `sysupgrade`. `pre-deinstall` removes only these 
 ```
 Makefile                                   OpenWrt/LuCI package Makefile
 .github/workflows/release.yml              manual GitHub Actions release workflow
+.github/workflows/test.yml                 nftables tests on pull requests and main
 .github/scripts/build-apk.sh               build the APK and optional signed indexes
 .github/scripts/test-apk.sh                test installation, upgrade and removal
+.github/scripts/test-nftables.sh           test service in an isolated Linux network namespace
 root/etc/config/sidestore_loopback         default UCI config (disabled by default)
 root/etc/init.d/sidestore-loopback         procd init script that installs the nftables rule
 root/usr/share/luci/menu.d/                LuCI menu entry (Services → SideStore Loopback)

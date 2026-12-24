@@ -1,0 +1,23 @@
+name: Test nftables
+
+on:
+  pull_request:
+    paths: &test_paths
+      - 'root/**'
+      - '.github/scripts/test-nftables.sh'
+      - '.github/workflows/test.yml'
+  push:
+    branches: [main]
+    paths: *test_paths
+
+permissions:
+  contents: read
+
+jobs:
+  nftables:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sudo sh .github/scripts/test-nftables.sh
