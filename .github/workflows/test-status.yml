@@ -1,0 +1,27 @@
+name: Test LuCI status
+
+on:
+  pull_request:
+    paths: &status_paths
+      - 'htdocs/luci-static/resources/**'
+      - 'root/etc/init.d/sidestore-loopback'
+      - '.github/scripts/test-status.mjs'
+      - '.github/workflows/test-status.yml'
+  push:
+    branches: [main]
+    paths: *status_paths
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test .github/scripts/test-status.mjs
